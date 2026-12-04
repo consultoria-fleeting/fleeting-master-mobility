@@ -30,12 +30,14 @@ interface LogoMenuProps {
   colapsado: boolean;
   /** Rota atual pertence ao DriverScore (`/ranking-condutores*`) */
   ehRankingCondutores: boolean;
+  /** Classes adicionais para ajustar dimensões (ex.: barra superior mobile) */
+  className?: string;
 }
 
 /** Deixa as imagens azuis totalmente brancas */
 const CLASSE_BRANCO = "brightness-0 invert";
 
-export function LogoMenu({ colapsado, ehRankingCondutores }: LogoMenuProps) {
+export function LogoMenu({ colapsado, ehRankingCondutores, className }: LogoMenuProps) {
   if (colapsado) {
     if (ehRankingCondutores) {
       return (
@@ -44,7 +46,7 @@ export function LogoMenu({ colapsado, ehRankingCondutores }: LogoMenuProps) {
           alt="DriverScore"
           unoptimized
           preload
-          className="h-auto w-9 shrink-0"
+          className={cn("h-auto w-9 shrink-0", className)}
         />
       );
     }
@@ -55,7 +57,7 @@ export function LogoMenu({ colapsado, ehRankingCondutores }: LogoMenuProps) {
         alt="Master Mobility"
         unoptimized
         preload
-        className={cn("h-auto w-9 shrink-0", CLASSE_BRANCO)}
+        className={cn("h-auto w-9 shrink-0", CLASSE_BRANCO, className)}
       />
     );
   }
@@ -67,7 +69,7 @@ export function LogoMenu({ colapsado, ehRankingCondutores }: LogoMenuProps) {
         alt="DriverScore"
         unoptimized
         preload
-        className="h-auto w-44 max-w-full"
+        className={cn("h-auto w-44 max-w-full", className)}
       />
     );
   }
@@ -78,7 +80,7 @@ export function LogoMenu({ colapsado, ehRankingCondutores }: LogoMenuProps) {
       alt="Master Mobility by Fleeting"
       unoptimized
       preload
-      className={cn("h-auto w-46 max-w-full", CLASSE_BRANCO)}
+      className={cn("h-auto w-46 max-w-full", CLASSE_BRANCO, className)}
     />
   );
 }

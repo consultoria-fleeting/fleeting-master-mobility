@@ -28,7 +28,7 @@ export function TcoComposicao({ mes, mesAnterior, categorias, ehMesAtual, onVolt
   const totalAnterior = mesAnterior ? totalDoMes(mesAnterior, idsCategorias) : 0;
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-[#E0E7FF] bg-linear-to-br from-[#EEF2FF]/80 via-white to-white p-5">
+    <section className="relative overflow-hidden rounded-2xl border border-[#E0E7FF] bg-linear-to-br from-[#EEF2FF]/80 via-white to-white p-3.5 sm:p-5">
       {/* Brilho decorativo */}
       <span className="pointer-events-none absolute -right-14 -top-14 h-36 w-36 rounded-full bg-[#818CF8]/15 blur-2xl" />
 
@@ -87,12 +87,12 @@ export function TcoComposicao({ mes, mesAnterior, categorias, ehMesAtual, onVolt
             const variacao = mesAnterior ? variacaoPercentual(valor, mesAnterior.custos[categoria.id]) : null;
 
             return (
-              <li key={categoria.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 px-4 py-3">
+              <li key={categoria.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="h-3 w-3 shrink-0 rounded-[4px]" style={{ background: categoria.cor }} />
-                    <span className="truncate text-[13px] font-medium text-[#334155]">{categoria.label}</span>
-                    <span className="text-[11.5px] tabular-nums text-[#64748B]">{formatarPercentual(participacao)}</span>
+                    <span className="truncate text-[12.5px] font-medium text-[#334155] sm:text-[13px]">{categoria.label}</span>
+                    <span className="text-[11px] tabular-nums text-[#64748B] sm:text-[11.5px]">{formatarPercentual(participacao)}</span>
                   </div>
                   {/* Mini barra de participação */}
                   <div className="ml-5 mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#F1F1F6]">
@@ -103,7 +103,7 @@ export function TcoComposicao({ mes, mesAnterior, categorias, ehMesAtual, onVolt
                   </div>
                 </div>
                 <DeltaBadge {...variacaoDeCusto(variacao)} />
-                <span className="w-[92px] whitespace-nowrap text-right text-[13.5px] font-bold tabular-nums text-[#1E1B4B]">
+                <span className="min-w-[72px] whitespace-nowrap text-right text-[12.5px] font-bold tabular-nums text-[#1E1B4B] sm:w-[92px] sm:text-[13.5px]">
                   {formatarMoedaCompacta(valor)}
                 </span>
               </li>

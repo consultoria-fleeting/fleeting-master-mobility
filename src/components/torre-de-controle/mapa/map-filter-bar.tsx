@@ -68,7 +68,7 @@ export function MapFilterBar({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
         {/* Busca */}
         <label className="relative flex min-w-0 flex-1 items-center">
           <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#94A3B8]" />
@@ -100,7 +100,7 @@ export function MapFilterBar({
             value={filtros.uf}
             onChange={(e) => onUfChange(e.target.value)}
             aria-label="Filtrar por estado"
-            className="h-8 rounded-[9px] border border-[#E7E7F0] bg-white px-2.5 text-[11.5px] font-medium text-[#1E1B4B] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/20"
+            className="h-8 w-full rounded-[9px] border border-[#E7E7F0] bg-white px-2.5 text-[11.5px] font-medium text-[#1E1B4B] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/20 sm:w-auto"
           >
             <option value="">Todas as UFs</option>
             {estadosComVeiculos.map((e) => (
@@ -112,8 +112,8 @@ export function MapFilterBar({
         )}
       </div>
 
-      {/* Legendas clicáveis dos 5 status oficiais (na ordem fechada pelo Produto) */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      {/* Legendas clicáveis dos 5 status oficiais — scroll horizontal no mobile, quebra em linha no desktop */}
+      <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         {LISTA_STATUS.map((status) => {
           const ativo = filtros.status === status;
           const config = STATUS_CONFIG[status];
@@ -127,7 +127,7 @@ export function MapFilterBar({
               aria-pressed={ativo}
               title={`${config.regra} (Origem: ${config.origemPadrao})`}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-all",
+                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-all",
                 ativo
                   ? "border-transparent text-white shadow-sm"
                   : "border-[#E7E7F0] bg-white text-[#334155] hover:border-[#C7D2FE]"
@@ -152,7 +152,7 @@ export function MapFilterBar({
 
         {expandido && (
           <>
-            <span className="mx-1 h-4 w-px bg-[#E7E7F0]" />
+            <span className="mx-1 h-4 w-px shrink-0 bg-[#E7E7F0]" />
             {LISTA_CATEGORIAS.map((categoria) => {
               const ativo = filtros.categoria === categoria;
               return (
@@ -162,7 +162,7 @@ export function MapFilterBar({
                   onClick={() => alterarCategoria(categoria)}
                   aria-pressed={ativo}
                   className={cn(
-                    "rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-all",
+                    "shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-all",
                     ativo
                       ? "border-[#4F46E5] bg-[#4F46E5] text-white"
                       : "border-[#E7E7F0] bg-white text-[#334155] hover:border-[#C7D2FE]"

@@ -36,7 +36,6 @@ import { KpiCards } from "@/components/torre-de-controle/kpi-cards";
 import {
   CATEGORIAS_TCO,
   ULTIMO_MES_FECHADO_2026,
-  obterConfigPerfilAgrupamento,
   obterDadosTorre,
 } from "@/components/torre-de-controle/mock-data";
 import { QuadroResumo } from "@/components/torre-de-controle/quadro-resumo";
@@ -68,7 +67,6 @@ export default function TorreDeControlePage() {
   const areaMapaRef = useRef<HTMLDivElement>(null);
 
   const dados = useMemo(() => obterDadosTorre(filtros), [filtros]);
-  const configPerfil = obterConfigPerfilAgrupamento(filtros.perfilDemo);
 
   /** Centraliza um veículo no mapa (usado pela IA e pelas tabelas de atenção) */
   function focarVeiculoNoMapa(placa: string) {
@@ -110,7 +108,7 @@ export default function TorreDeControlePage() {
 
         <div
           ref={areaMapaRef}
-          className="h-[460px] scroll-mt-4 md:col-span-2 xl:col-span-1 xl:h-full xl:min-h-0"
+          className="scroll-mt-4 md:col-span-2 md:h-[460px] xl:col-span-1 xl:h-full xl:min-h-0"
         >
           <FleetMap comandoFoco={comandoFoco} escopo={dados.escopoMapa} />
         </div>
@@ -164,7 +162,7 @@ export default function TorreDeControlePage() {
         aberto={relatorioAberto}
         onOpenChange={setRelatorioAberto}
         dados={dados}
-        perfilDescricao={configPerfil.descricaoEscopo}
+        filtros={filtros}
       />
     </div>
   );

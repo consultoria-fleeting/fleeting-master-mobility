@@ -128,6 +128,30 @@ export type ItemCluster =
       dominantStatus: StatusVeiculo;
     };
 
+/** Estado com contagem filtrada usado no agrupamento Macro em viewports estreitos */
+export interface EstadoContagemMacro {
+  estado: EstadoBrasil;
+  total: number;
+}
+
+/** Item resultante do agrupamento de estados no modo Macro (evita sobreposição em telas estreitas) */
+export type ItemMacroEstado =
+  | {
+      isGroup: false;
+      estado: EstadoBrasil;
+      total: number;
+      lat: number;
+      lng: number;
+    }
+  | {
+      isGroup: true;
+      estados: EstadoContagemMacro[];
+      total: number;
+      lat: number;
+      lng: number;
+      bounds: LimitesGeo;
+    };
+
 /** Estado dos filtros internos do bloco do mapa */
 export interface FiltrosMapa {
   busca: string;

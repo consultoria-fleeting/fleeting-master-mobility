@@ -1,100 +1,85 @@
 /**
- * RelatorioGerencialModal — Modal do "Relatório Gerencial" (Torre de Controle V1).
+ * RelatorioGerencialModal — Relatório Gerencial da Frota (FLEET-2358).
  *
- * Design executivo minimalista alinhado à identidade Índigo da Torre de Controle:
- * - Faixa sutil de escopo de permissão e recorte ativo;
- * - Indicadores no mesmo padrão visual dos KPIs principais (rótulo em caixa alta,
- *   valor + badge de variação na mesma linha e legenda comparativa abaixo);
- * - Posição nos 5 status com rótulo truncado elegante (tooltip completo), percentual e barra proporcional;
- * - Resumo operacional em 3 colunas limpas + botão "Exportar em PDF".
+ * Aberto pelo botão "Relatório Gerencial" da Torre de Controle herdando o mês
+ * fechado e os filtros ativos no painel (sem seletor interno de período).
  *
- * TODO(security): em produção, os dados consolidados e o PDF devem ser gerados/filtrados
- * no backend a partir do escopo de permissão extraído do JWT do usuário autenticado.
+ * Estrutura fiel ao protótipo homologado (6 blocos na ordem oficial):
+ *   1. Indicadores de custo (5 cards + gráfico TCO mensal c/ linha ano anterior + tabela acumulado)
+ *   2. Abastecimento e consumo (4 cards)
+ *   3. Manutenção (4 cards + gráfico mensal Preventiva × Corretiva)
+ *   4. Multas (4 cards + gráfico horizontal por gravidade, sem tabela)
+ *   5. Sinistros (3 cards + tabela de ocorrências)
+ *   6. Inventário de veículos e condutores (5 cards + gráfico horizontal por categoria)
+ *   + Rodapé "Definições dos indicadores" (sempre aberto na exportação em PDF A4 retrato).
+ *
+ * Preparado para integração futura com a API da FLEET-2357 (estados de skeleton,
+ * "sem dados no período" e falha isolada por bloco sem derrubar o relatório).
+ *
+ * TODO(security): em produção, os dados consolidados devem ser retornados pelo
+ * backend já filtrados pelo escopo de permissão extraído do JWT autenticado.
  */
 
 "use client";
 
-import { Download, FileText, ShieldCheck, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ChevronDown, ChevronRight, Download, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import type { ItemQuadroResumo, TomQuadroResumo } from "@/types/torre-de-controle";
-import { DeltaBadge } from "./delta-badge";
-import { LISTA_STATUS, STATUS_CONFIG } from "./mapa/config";
+import type { BlocoRelatorioId } from "@/types/relatorio-gerencial";
+import type { FiltrosTorre } from "@/types/torre-de-controle";
 import type { DadosTorreConsolidados } from "./mock-data";
-
-const COR_VALOR_TOM: Record<TomQuadroResumo, string> = {
-  perigo: "text-[#E11D48]",
-  alerta: "text-[#D97706]",
-  indigo: "text-[#4F46E5]",
-  neutro: "text-[#1E1B4B]",
-};
+import { BarrasHorizontaisRelatorio } from "./relatorio/barras-horizontais-relatorio";
+import { BlocoRelatorio, CardIndicadorRelatorio } from "./relatorio/bloco-relatorio";
+import {
+  GraficoManutencaoMensalRelatorio,
+  GraficoTcoMensalRelatorio,
+} from "./relatorio/graficos-relatorio";
+import { LogoFleeting } from "./relatorio/logo-fleeting";
+import { obterDadosRelatorioGerencial } from "./relatorio/mock-relatorio-gerencial";
+import {
+  classeVariacaoCusto,
+  formatarDecimal1,
+  formatarInteiro,
+  formatarMoedaCentavos,
+  formatarMoedaInteira,
+  formatarVariacaoSinal,
+} from "./relatorio/relatorio-utils";
 
 interface RelatorioGerencialModalProps {
   aberto: boolean;
   onOpenChange: (aberto: boolean) => void;
   dados: DadosTorreConsolidados;
-  /** Descrição legível do escopo máximo permitido pelo perfil atual */
-  perfilDescricao: string;
-}
-
-interface ColunaResumoModalProps {
-  titulo: string;
-  cor: string;
-  itens: ItemQuadroResumo[];
-}
-
-function ColunaResumoModal({ titulo, cor, itens }: ColunaResumoModalProps) {
-  return (
-    <div className="rounded-[14px] border border-[#E7E7F0] bg-white p-4">
-      <div className="mb-2.5 flex items-center gap-2">
-        <span className="h-2 w-2 rounded-full" style={{ background: cor }} />
-        <h4 className="text-[12.5px] font-semibold text-[#1E1B4B]">{titulo}</h4>
-      </div>
-      <dl className="flex flex-col divide-y divide-[#F1F1F6]">
-        {itens.map((item) => (
-          <div
-            key={item.id}
-            className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
-          >
-            <dt className="min-w-0 flex-1">
-              <span className="line-clamp-2 text-[12px] font-medium leading-snug text-[#334155]">
-                {item.label}
-              </span>
-              {item.detalhe && (
-                <span className="block text-[10px] text-[#94A3B8]">{item.detalhe}</span>
-              )}
-            </dt>
-            <dd
-              className={cn(
-                "shrink-0 whitespace-nowrap text-[14.5px] font-bold tabular-nums",
-                COR_VALOR_TOM[item.tom]
-              )}
-            >
-              {item.valor}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
+  filtros: FiltrosTorre;
+  /** Estado opcional de carregamento global (integração futura com FLEET-2357) */
+  carregando?: boolean;
+  /** Erros isolados por bloco (integração futura com FLEET-2357) */
+  errosPorBloco?: Partial<Record<BlocoRelatorioId, string>>;
+  onTentarNovamenteBloco?: (bloco: BlocoRelatorioId) => void;
 }
 
 export function RelatorioGerencialModal({
   aberto,
   onOpenChange,
   dados,
-  perfilDescricao,
+  filtros,
+  carregando = false,
+  errosPorBloco = {},
+  onTentarNovamenteBloco,
 }: RelatorioGerencialModalProps) {
-  const totalFrota = dados.veiculosEscopo.length;
+  const [definicoesAbertas, setDefinicoesAbertas] = useState(true);
+
+  const relatorio = useMemo(
+    () => obterDadosRelatorioGerencial(dados, filtros),
+    [dados, filtros]
+  );
 
   function exportarEmPdf() {
     if (typeof window !== "undefined") {
@@ -102,201 +87,612 @@ export function RelatorioGerencialModal({
     }
   }
 
+  const { custos, abastecimento, manutencao, multas, sinistros, inventario } = relatorio;
+
   return (
     <Dialog open={aberto} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="font-poppins max-h-[90vh] w-[calc(100%-2rem)] max-w-[1440px] sm:max-w-[95vw] lg:max-w-[1240px] xl:max-w-[1360px] 2xl:max-w-[1440px] gap-0 overflow-hidden rounded-2xl border border-[#E7E7F0] bg-[#FAFAFD] p-0 text-[#334155] shadow-2xl"
+        className="font-poppins flex h-[95dvh] w-[calc(100%-0.75rem)] max-w-[1020px] flex-col gap-0 overflow-hidden rounded-xl border border-[#CBD5E1]/90 bg-[#F4F6FA] p-0 text-[#1E293B] shadow-[0_28px_80px_-20px_rgba(15,23,42,0.55)] ring-0 sm:h-[92dvh] sm:w-[calc(100%-3rem)] sm:rounded-2xl print:static print:inset-auto print:h-auto print:w-full print:max-w-none print:translate-x-0 print:translate-y-0 print:overflow-visible print:rounded-none print:border-0 print:bg-white print:shadow-none"
       >
-        <div id="relatorio-gerencial-print" className="flex max-h-[90vh] flex-col overflow-hidden">
-          {/* Cabeçalho minimalista */}
-          <DialogHeader className="relative shrink-0 border-b border-[#312E81] bg-gradient-to-r from-[#1E1B4B] via-[#272362] to-[#312E81] px-7 py-4.5 pr-16 text-white">
-            <DialogClose
-              aria-label="Fechar relatório gerencial"
-              title="Fechar (Esc)"
-              className="no-print absolute right-4 top-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#C7D2FE] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-            >
-              <X className="h-4 w-4" />
-            </DialogClose>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] text-[#E0E7FF]">
-                <FileText className="h-3 w-3 text-[#A5B4FC]" />
-                Relatório Gerencial
+        <div
+          id="relatorio-gerencial-print"
+          className="flex h-full min-h-0 flex-col overflow-hidden bg-[#F4F6FA] print:h-auto print:overflow-visible print:bg-white"
+        >
+          {/* Barra superior fixa de ações (oculta na impressão PDF) */}
+          <header className="no-print flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] bg-white px-3.5 py-2.5 sm:px-6">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <span className="text-[13px] font-bold text-[#13346E]">Relatório Gerencial</span>
+              <span className="text-[11.5px] text-[#64748B]">{relatorio.mesReferenciaRotulo}</span>
+              <span className="hidden text-[11.5px] text-[#64748B] sm:inline">
+                {relatorio.escopoToolbarRotulo}
               </span>
-              <span className="rounded-full bg-white/8 px-2.5 py-0.5 text-[10.5px] font-medium text-[#C7D2FE]">
-                Mês fechado: {dados.periodoRotulo}
-              </span>
-            </div>
-            <DialogTitle className="mt-1 text-[18px] font-semibold tracking-[-0.01em] text-white">
-              Consolidado Executivo da Frota
-            </DialogTitle>
-            <DialogDescription className="text-[12px] text-[#A5B4FC]">
-              Dados consolidados para os veículos visíveis no seu escopo de permissão.
-            </DialogDescription>
-          </DialogHeader>
-
-          {/* Corpo */}
-          <div className="rolagem-suave flex flex-1 flex-col gap-5 overflow-y-auto px-7 py-5">
-            {/* Faixa sutil de escopo e recorte */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-[#E7E7F0] bg-white px-4 py-2.5 text-[11.5px]">
-              <span className="inline-flex items-center gap-1.5 font-medium text-[#475569]">
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#4F46E5]" />
-                <span className="text-[#94A3B8]">Escopo:</span>
-                <strong className="font-semibold text-[#1E1B4B]">{perfilDescricao}</strong>
-              </span>
-              <span className="hidden h-3.5 w-px bg-[#E7E7F0] md:inline-block" aria-hidden />
-              <span className="text-[#64748B]">
-                <span className="text-[#94A3B8]">Filtro:</span>{" "}
-                <strong className="font-medium text-[#334155]">{dados.escopoRotulo}</strong>
-              </span>
-              <span className="ml-auto inline-flex items-center rounded-full border border-[#E0E7FF] bg-[#EEF2FF] px-2.5 py-0.5 text-[10.5px] font-semibold tabular-nums text-[#4F46E5]">
-                {totalFrota} veículos ativos
-              </span>
+              <span className="hidden text-[11px] text-[#94A3B8] md:inline">dados simulados</span>
             </div>
 
-            {/* 1. Indicadores do Mês Fechado — mesmo padrão visual dos cards de KPI da Torre */}
-            <section className="flex flex-col gap-2.5">
-              <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#64748B]">
-                  Indicadores do Período Fechado ({dados.periodoRotulo})
-                </h3>
-                <span className="text-[11px] text-[#94A3B8]">
-                  Comparativo vs. {dados.mesAnteriorRotulo}
-                </span>
-              </div>
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
-                {dados.kpis.map((kpi) => (
-                  <div
-                    key={kpi.id}
-                    className="flex flex-col justify-between rounded-[14px] border border-[#E7E7F0] bg-white px-4 py-3"
-                  >
-                    <div>
-                      <p className="line-clamp-2 text-[9.5px] font-semibold uppercase leading-[1.25] tracking-[0.08em] text-[#94A3B8]">
-                        {kpi.label}
-                      </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="whitespace-nowrap text-[18.5px] font-bold leading-[1.15] tracking-tight tabular-nums text-[#1E1B4B] 2xl:text-[20px]">
-                          {kpi.valor}
-                        </span>
-                        {kpi.sub && (
-                          <span className="whitespace-nowrap text-[11.5px] font-medium leading-none tabular-nums text-[#64748B]">
-                            · {kpi.sub}
-                          </span>
-                        )}
-                        <DeltaBadge delta={kpi.delta} bom={kpi.bom} />
-                      </div>
-                    </div>
-                    <p className="mt-1.5 line-clamp-2 text-[10.5px] leading-snug text-[#94A3B8]">
-                      {kpi.legenda}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* 2. Posição Atual da Frota nos 5 Status Exclusivos */}
-            <section className="flex flex-col gap-2.5">
-              <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#64748B]">
-                  Posição Atual da Frota nos 5 Status
-                </h3>
-                <span className="text-[11px] text-[#94A3B8]">
-                  Categorias exclusivas · soma = {totalFrota} veículos
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-                {LISTA_STATUS.map((status) => {
-                  const cfg = STATUS_CONFIG[status];
-                  const qtd = dados.contagemStatusMapa[status];
-                  const pct = totalFrota > 0 ? Math.round((qtd / totalFrota) * 100) : 0;
-                  return (
-                    <div
-                      key={status}
-                      title={`${cfg.label}: ${qtd} veículos (${pct}%)`}
-                      className="flex flex-col justify-between rounded-[14px] border border-[#E7E7F0] bg-white px-4 py-3"
-                    >
-                      <div className="flex min-w-0 items-start gap-1.5">
-                        <span
-                          className="mt-1 h-2 w-2 shrink-0 rounded-full"
-                          style={{ background: cfg.cor }}
-                        />
-                        <span className="line-clamp-2 text-[10.5px] font-semibold leading-snug text-[#64748B]">
-                          {cfg.label}
-                        </span>
-                      </div>
-
-                      <div className="mt-2 flex items-baseline justify-between gap-2">
-                        <strong className="text-[20px] font-bold leading-none tabular-nums text-[#1E1B4B]">
-                          {qtd}
-                        </strong>
-                        <span className="text-[11px] font-semibold tabular-nums text-[#94A3B8]">
-                          {pct}%
-                        </span>
-                      </div>
-
-                      <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-[#F1F1F6]">
-                        <div
-                          className="h-full rounded-full transition-[width] duration-500"
-                          style={{ width: `${pct}%`, background: cfg.cor }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* 3. Resumo Operacional */}
-            <section className="flex flex-col gap-2.5">
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#64748B]">
-                Resumo Operacional (Manutenções · Multas & CNH · Sinistros)
-              </h3>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                <ColunaResumoModal
-                  titulo="Manutenções"
-                  cor="#4F46E5"
-                  itens={dados.quadroManutencoes}
-                />
-                <ColunaResumoModal
-                  titulo="Multas & CNH"
-                  cor="#D97706"
-                  itens={dados.quadroMultasCnh}
-                />
-                <ColunaResumoModal
-                  titulo="Sinistros"
-                  cor="#E11D48"
-                  itens={dados.quadroSinistros}
-                />
-              </div>
-            </section>
-          </div>
-
-          {/* Rodapé discreto */}
-          <DialogFooter className="no-print shrink-0 items-center border-t border-[#E7E7F0] bg-white px-7 py-3.5 sm:justify-between">
-            <span className="hidden text-[11px] text-[#94A3B8] sm:inline">
-              Na janela de impressão, escolha o destino “Salvar como PDF”.
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-                className="h-9 rounded-[10px] border-[#E7E7F0] bg-white px-4 text-[12.5px] font-semibold text-[#334155] hover:bg-[#F8F8FC]"
-              >
-                Fechar
-              </Button>
+            <div className="flex shrink-0 items-center gap-2">
               <Button
                 id="btn-exportar-relatorio-pdf"
                 type="button"
                 onClick={exportarEmPdf}
-                className="h-9 gap-1.5 rounded-[10px] border border-[#4F46E5] bg-[#4F46E5] px-4 text-[12.5px] font-semibold text-white shadow-[0_8px_20px_-10px_rgba(79,70,229,0.9)] hover:bg-[#4338CA]"
+                className="h-8 gap-1.5 rounded-[6px] border border-[#13346E] bg-[#13346E] px-3 text-[11.5px] font-semibold text-white hover:bg-[#0D2552]"
               >
                 <Download className="h-3.5 w-3.5" />
-                Exportar em PDF
+                <span>Exportar PDF</span>
               </Button>
+
+              <DialogClose
+                aria-label="Fechar relatório gerencial"
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[6px] border border-[#D1D5DB] bg-white px-3 text-[11.5px] font-medium text-[#1E293B] transition-colors hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#13346E]/30"
+              >
+                <span>Fechar</span>
+                <X className="h-3.5 w-3.5 text-[#475569]" />
+              </DialogClose>
             </div>
-          </DialogFooter>
+          </header>
+
+          {/* Corpo rolável do documento */}
+          <div className="rolagem-suave min-h-0 flex-1 overflow-y-auto print:block print:overflow-visible">
+            <article className="mx-auto flex w-full max-w-[920px] flex-col gap-7 px-3.5 pb-12 pt-5 sm:px-6 sm:pt-7 print:block print:max-w-none print:space-y-4 print:px-0 print:py-0">
+              {/* Cabeçalho institucional (logo Fleeting + tagline + título + 2 cards fixos) */}
+              <div className="relatorio-evitar-quebra flex flex-col">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#E5E7EB] border-b-[2.5px] border-b-[#13346E] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-6 sm:py-4">
+                  <LogoFleeting />
+                  <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#13346E] sm:text-[10.5px]">
+                    TECNOLOGIA GERANDO RESULTADOS
+                  </span>
+                </div>
+
+                <DialogTitle className="mt-5 text-[21px] font-bold tracking-[-0.02em] text-[#13346E] sm:text-[23px] print:mt-4 print:text-[19px]">
+                  Relatório Gerencial da Frota
+                </DialogTitle>
+                <DialogDescription className="sr-only">
+                  Consolidação gerencial da frota referente a {relatorio.mesReferenciaRotulo}.
+                </DialogDescription>
+
+                {/* Dois cards compactos lado a lado, sem texto de apoio */}
+                <div className="mt-3 grid w-full max-w-[360px] grid-cols-2 gap-2.5 print:grid-cols-2">
+                  <div className="rounded-[6px] border border-[#E5E7EB] border-l-[3px] border-l-[#13346E] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                    <p className="text-[8.5px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                      Mês de referência
+                    </p>
+                    <p className="mt-0.5 text-[13px] font-bold text-[#13346E]">
+                      {relatorio.mesReferenciaRotulo}
+                    </p>
+                  </div>
+
+                  <div className="rounded-[6px] border border-[#E5E7EB] border-l-[3px] border-l-[#13346E] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                    <p className="text-[8.5px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                      Total da frota ativa
+                    </p>
+                    <p className="mt-0.5 text-[13px] font-bold tabular-nums text-[#13346E]">
+                      {formatarInteiro(relatorio.totalFrotaAtiva)}{" "}
+                      {relatorio.totalFrotaAtiva === 1 ? "veículo" : "veículos"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* ================================================= */}
+              {/* 1. INDICADORES DE CUSTO                           */}
+              {/* ================================================= */}
+              <BlocoRelatorio
+                titulo="1. Indicadores de custo"
+                nota="TCO (custo total de propriedade) é a soma de locação, combustível, manutenção, multas e sinistros. A variação é comparada ao mês anterior."
+                carregando={carregando}
+                vazio={relatorio.semDadosNoPeriodo}
+                erro={errosPorBloco.custos}
+                onTentarNovamente={
+                  onTentarNovamenteBloco ? () => onTentarNovamenteBloco("custos") : undefined
+                }
+                skeletonQtdCards={5}
+                skeletonComGrafico
+                skeletonComTabela
+              >
+                <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 lg:grid-cols-5 print:grid-cols-5 print:gap-1.5">
+                  <CardIndicadorRelatorio
+                    rotulo="TCO do mês"
+                    valor={formatarMoedaInteira(custos.tcoMes)}
+                    destaque
+                    variacaoCusto={{
+                      percentual: custos.variacaoTcoMes,
+                      textoComplementar: `vs. mês anterior (${formatarMoedaInteira(custos.tcoMesAnterior)})`,
+                    }}
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Custo por km"
+                    valor={formatarMoedaCentavos(custos.custoPorKmMes)}
+                    apoio={`${formatarInteiro(custos.kmRodadosMes)} km rodados no mês`}
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Custo médio por veículo"
+                    valor={formatarMoedaInteira(custos.custoMedioPorVeiculo)}
+                    apoio={`${formatarInteiro(custos.veiculosAtivosMes)} veículos ativos no mês`}
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="TCO acumulado no ano"
+                    valor={formatarMoedaInteira(custos.tcoAcumuladoAno)}
+                    destaque
+                    variacaoCusto={{
+                      percentual: custos.variacaoTcoAno,
+                      textoComplementar: `vs. mesmo período de\u00A0${relatorio.anoAnterior}`,
+                    }}
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Custo por km no ano"
+                    valor={formatarMoedaCentavos(custos.custoPorKmAno)}
+                    apoio={`${formatarInteiro(custos.kmRodadosAno)} km rodados no ano`}
+                    className="min-[380px]:last:col-span-2 lg:last:col-span-1 print:last:col-span-1"
+                  />
+                </div>
+
+                <GraficoTcoMensalRelatorio
+                  ano={relatorio.ano}
+                  anoAnterior={relatorio.anoAnterior}
+                  dados={custos.evolucaoMensal}
+                />
+
+                {/* Tabela do acumulado por componente — cartões compactos em < 640px, tabela em >= 640px e PDF */}
+                <div className="flex flex-col gap-2 sm:hidden print:hidden">
+                  {custos.tabelaAcumulado.map((linha) => (
+                    <div
+                      key={linha.id}
+                      className="rounded-[8px] border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-[12px]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[#0F172A]">{linha.componente}</span>
+                        <span className="font-bold tabular-nums text-[#0F172A]">
+                          {formatarMoedaInteira(linha.acumuladoAtual)}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] text-[#64748B]">
+                        <span>
+                          {relatorio.anoAnterior}:{" "}
+                          <strong className="font-medium tabular-nums text-[#334155]">
+                            {formatarMoedaInteira(linha.mesmoPeriodoAnterior)}
+                          </strong>
+                        </span>
+                        <span className="inline-flex items-center gap-2 tabular-nums">
+                          <strong className={classeVariacaoCusto(linha.variacaoPercentual)}>
+                            {formatarVariacaoSinal(linha.variacaoPercentual)}
+                          </strong>
+                          <span>· {formatarDecimal1(linha.participacaoPercentual)}% do TCO</span>
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="rounded-[8px] border border-[#13346E] bg-[#EEF2FA] px-3.5 py-2.5 text-[12px]">
+                    <div className="flex items-center justify-between gap-2 font-bold text-[#13346E]">
+                      <span>TCO total</span>
+                      <span className="tabular-nums">
+                        {formatarMoedaInteira(custos.tcoAcumuladoAno)}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-[#334155]">
+                      <span>
+                        {relatorio.anoAnterior}:{" "}
+                        <strong className="tabular-nums">
+                          {formatarMoedaInteira(custos.tcoAcumuladoAnoAnterior)}
+                        </strong>
+                      </span>
+                      <span className="inline-flex items-center gap-2 tabular-nums">
+                        <strong className={classeVariacaoCusto(custos.variacaoTcoAno)}>
+                          {formatarVariacaoSinal(custos.variacaoTcoAno)}
+                        </strong>
+                        <span>· 100,0%</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="relatorio-evitar-quebra hidden overflow-hidden rounded-[8px] border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:block print:block">
+                  <table className="w-full border-collapse text-[11.5px]">
+                    <thead>
+                      <tr className="bg-[#13346E] text-white">
+                        <th className="px-3.5 py-2.5 text-left font-semibold">Componente</th>
+                        <th className="px-3.5 py-2.5 text-right font-semibold">
+                          Acumulado {relatorio.ano}
+                        </th>
+                        <th className="px-3.5 py-2.5 text-right font-semibold">
+                          Mesmo período {relatorio.anoAnterior}
+                        </th>
+                        <th className="px-3.5 py-2.5 text-right font-semibold">Variação</th>
+                        <th className="px-3.5 py-2.5 text-right font-semibold">
+                          Participação no TCO
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {custos.tabelaAcumulado.map((linha) => (
+                        <tr
+                          key={linha.id}
+                          className="relatorio-evitar-quebra border-t border-[#F1F5F9] odd:bg-white even:bg-[#F8FAFC]"
+                        >
+                          <td className="px-3.5 py-2 font-medium text-[#1E293B]">
+                            {linha.componente}
+                          </td>
+                          <td className="px-3.5 py-2 text-right tabular-nums text-[#0F172A]">
+                            {formatarMoedaInteira(linha.acumuladoAtual)}
+                          </td>
+                          <td className="px-3.5 py-2 text-right tabular-nums text-[#475569]">
+                            {formatarMoedaInteira(linha.mesmoPeriodoAnterior)}
+                          </td>
+                          <td
+                            className={cn(
+                              "px-3.5 py-2 text-right font-semibold tabular-nums",
+                              classeVariacaoCusto(linha.variacaoPercentual)
+                            )}
+                          >
+                            {formatarVariacaoSinal(linha.variacaoPercentual)}
+                          </td>
+                          <td className="px-3.5 py-2 text-right tabular-nums text-[#334155]">
+                            {formatarDecimal1(linha.participacaoPercentual)}%
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className="relatorio-evitar-quebra border-t-2 border-[#13346E] bg-[#F1F5F9] font-bold text-[#0F172A]">
+                        <td className="px-3.5 py-2.5">TCO total</td>
+                        <td className="px-3.5 py-2.5 text-right tabular-nums">
+                          {formatarMoedaInteira(custos.tcoAcumuladoAno)}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right tabular-nums">
+                          {formatarMoedaInteira(custos.tcoAcumuladoAnoAnterior)}
+                        </td>
+                        <td
+                          className={cn(
+                            "px-3.5 py-2.5 text-right tabular-nums",
+                            classeVariacaoCusto(custos.variacaoTcoAno)
+                          )}
+                        >
+                          {formatarVariacaoSinal(custos.variacaoTcoAno)}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right tabular-nums">100,0%</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </BlocoRelatorio>
+
+              {/* ================================================= */}
+              {/* 2. ABASTECIMENTO E CONSUMO                        */}
+              {/* ================================================= */}
+              <BlocoRelatorio
+                titulo="2. Abastecimento e consumo"
+                nota="Consumo médio (km/l) = quilometragem rodada no período ÷ litros abastecidos."
+                carregando={carregando}
+                vazio={relatorio.semDadosNoPeriodo}
+                erro={errosPorBloco.abastecimento}
+                onTentarNovamente={
+                  onTentarNovamenteBloco
+                    ? () => onTentarNovamenteBloco("abastecimento")
+                    : undefined
+                }
+                skeletonQtdCards={4}
+              >
+                <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
+                  <CardIndicadorRelatorio
+                    rotulo="Gasto com combustível no mês"
+                    valor={formatarMoedaInteira(abastecimento.gastoCombustivelMes)}
+                    apoio={`${formatarInteiro(abastecimento.litrosMes)} litros`}
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Preço médio do litro no mês"
+                    valor={formatarMoedaCentavos(abastecimento.precoMedioLitroMes)}
+                    apoio={`No ano: ${formatarMoedaCentavos(abastecimento.precoMedioLitroAno)}`}
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Consumo médio no mês"
+                    valor={`${formatarDecimal1(abastecimento.consumoMedioMes)} km/l`}
+                    apoio={`No ano: ${formatarDecimal1(abastecimento.consumoMedioAno)} km/l`}
+                    destaque
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Combustível acumulado no ano"
+                    valor={formatarMoedaInteira(abastecimento.combustivelAcumuladoAno)}
+                    apoio={`${formatarInteiro(abastecimento.litrosAno)} litros no ano`}
+                  />
+                </div>
+              </BlocoRelatorio>
+
+              {/* ================================================= */}
+              {/* 3. MANUTENÇÃO                                     */}
+              {/* ================================================= */}
+              <BlocoRelatorio
+                titulo="3. Manutenção"
+                nota="Ordens de serviço (OS) de manutenção preventiva e corretiva. Uma frota saudável concentra a maior parte das OS em preventivas."
+                carregando={carregando}
+                vazio={relatorio.semDadosNoPeriodo}
+                erro={errosPorBloco.manutencao}
+                onTentarNovamente={
+                  onTentarNovamenteBloco ? () => onTentarNovamenteBloco("manutencao") : undefined
+                }
+                skeletonQtdCards={4}
+                skeletonComGrafico
+              >
+                <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
+                  <CardIndicadorRelatorio
+                    rotulo="Custo de manutenção no mês"
+                    valor={formatarMoedaInteira(manutencao.custoMes)}
+                    apoio={`${manutencao.osPreventivasMes} preventivas e ${manutencao.osCorretivasMes} corretivas`}
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Custo de manutenção no ano"
+                    valor={formatarMoedaInteira(manutencao.custoAno)}
+                    apoio={`${formatarInteiro(manutencao.totalOsAno)} OS no ano`}
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="OS preventivas no ano"
+                    valor={`${formatarDecimal1(manutencao.percentualPreventivasAno)}%`}
+                    apoio="do total de OS"
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Tempo médio em oficina"
+                    valor={`${formatarDecimal1(manutencao.tempoMedioOficinaDias)} dias`}
+                    apoio="média do ano por OS"
+                  />
+                </div>
+
+                <GraficoManutencaoMensalRelatorio
+                  ano={relatorio.ano}
+                  dados={manutencao.evolucaoMensal}
+                />
+              </BlocoRelatorio>
+
+              {/* ================================================= */}
+              {/* 4. MULTAS                                         */}
+              {/* ================================================= */}
+              <BlocoRelatorio
+                titulo="4. Multas"
+                nota="Infrações registradas no módulo Multas e Documentação, pela data da infração. Pontos e valores seguem a gravidade definida no Código de Trânsito Brasileiro."
+                carregando={carregando}
+                vazio={relatorio.semDadosNoPeriodo}
+                erro={errosPorBloco.multas}
+                onTentarNovamente={
+                  onTentarNovamenteBloco ? () => onTentarNovamenteBloco("multas") : undefined
+                }
+                skeletonQtdCards={4}
+                skeletonComGrafico
+              >
+                <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
+                  <CardIndicadorRelatorio
+                    rotulo="Multas no mês"
+                    valor={formatarInteiro(multas.multasMes)}
+                    apoio={`${formatarMoedaInteira(multas.valorMultasMes)} em valor`}
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Multas no ano"
+                    valor={formatarInteiro(multas.multasAno)}
+                    apoio={`${formatarMoedaInteira(multas.valorMultasAno)} em valor`}
+                    destaque
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Pontos na CNH no ano"
+                    valor={formatarInteiro(multas.pontosCnhAno)}
+                    apoio={`${formatarInteiro(multas.infracoesGravesOuGravissimas)} infrações graves ou gravíssimas`}
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Indicação de condutor"
+                    valor={`${formatarInteiro(multas.indicacoesPendentes)} ${
+                      multas.indicacoesPendentes === 1 ? "pendente" : "pendentes"
+                    }`}
+                    apoio={`${formatarDecimal1(multas.percentualIndicadasAno)}% das multas do ano já indicadas`}
+                  />
+                </div>
+
+                <BarrasHorizontaisRelatorio
+                  titulo="Multas do ano por gravidade"
+                  itens={multas.porGravidade}
+                />
+              </BlocoRelatorio>
+
+              {/* ================================================= */}
+              {/* 5. SINISTROS                                      */}
+              {/* ================================================= */}
+              <BlocoRelatorio
+                titulo="5. Sinistros"
+                nota="Ocorrências registradas no ano até o mês de referência."
+                carregando={carregando}
+                vazio={relatorio.semDadosNoPeriodo}
+                erro={errosPorBloco.sinistros}
+                onTentarNovamente={
+                  onTentarNovamenteBloco ? () => onTentarNovamenteBloco("sinistros") : undefined
+                }
+                skeletonQtdCards={3}
+                skeletonComTabela
+              >
+                <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 sm:grid-cols-3 print:grid-cols-3">
+                  <CardIndicadorRelatorio
+                    rotulo="Sinistros no ano"
+                    valor={formatarInteiro(sinistros.sinistrosAno)}
+                    apoio={`${formatarInteiro(sinistros.comResponsabilidadeCondutor)} com responsabilidade do condutor`}
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Custo total no ano"
+                    valor={formatarMoedaInteira(sinistros.custoTotalAno)}
+                    apoio={
+                      sinistros.sinistrosComVitima > 0 && sinistros.mesSinistroComVitima
+                        ? `${sinistros.sinistrosComVitima} sinistro com vítima (${sinistros.mesSinistroComVitima})`
+                        : "Nenhum sinistro com vítima no período"
+                    }
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Custo médio por sinistro"
+                    valor={formatarMoedaInteira(sinistros.custoMedioPorSinistro)}
+                    className="min-[380px]:last:col-span-2 sm:last:col-span-1 print:last:col-span-1"
+                  />
+                </div>
+
+                {sinistros.ocorrencias.length === 0 ? (
+                  <div className="rounded-[8px] border border-dashed border-[#CBD5E1] bg-white px-4 py-5 text-center text-[12px] text-[#64748B]">
+                    Nenhum sinistro registrado no período.
+                  </div>
+                ) : (
+                  <>
+                    {/* Mobile (< 640px): cartões compactos sem scroll horizontal */}
+                    <ul className="flex flex-col gap-2 sm:hidden print:hidden">
+                      {sinistros.ocorrencias.map((ocorrencia) => (
+                        <li
+                          key={ocorrencia.id}
+                          className="rounded-[8px] border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-[12px]"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-[12px] font-bold tracking-wide text-[#13346E]">
+                              {ocorrencia.placa}
+                            </span>
+                            <span className="font-bold tabular-nums text-[#0F172A]">
+                              {formatarMoedaInteira(ocorrencia.valorReparo)}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-[11.5px] text-[#334155]">{ocorrencia.condutor}</p>
+                          <div className="mt-1 flex items-center justify-between gap-2 text-[10.5px] text-[#64748B]">
+                            <span>{ocorrencia.data}</span>
+                            <span className="font-medium text-[#475569]">
+                              Responsabilidade: {ocorrencia.responsabilidade}
+                            </span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+
+                    {/* Desktop (>= 640px) e PDF A4: tabela completa fiel ao protótipo */}
+                    <div className="hidden overflow-hidden rounded-[8px] border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:block print:block">
+                      <table className="w-full border-collapse text-[11.5px]">
+                        <thead>
+                          <tr className="bg-[#13346E] text-white">
+                            <th className="px-3.5 py-2.5 text-left font-semibold">Data</th>
+                            <th className="px-3.5 py-2.5 text-left font-semibold">Placa</th>
+                            <th className="px-3.5 py-2.5 text-left font-semibold">
+                              Condutor envolvido
+                            </th>
+                            <th className="px-3.5 py-2.5 text-left font-semibold">
+                              Responsabilidade
+                            </th>
+                            <th className="px-3.5 py-2.5 text-right font-semibold">
+                              Valor do reparo
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {sinistros.ocorrencias.map((ocorrencia) => (
+                            <tr
+                              key={ocorrencia.id}
+                              className="relatorio-evitar-quebra border-t border-[#F1F5F9] odd:bg-white even:bg-[#F8FAFC]"
+                            >
+                              <td className="whitespace-nowrap px-3.5 py-2 tabular-nums text-[#334155]">
+                                {ocorrencia.data}
+                              </td>
+                              <td className="whitespace-nowrap px-3.5 py-2 font-mono font-semibold text-[#0F172A]">
+                                {ocorrencia.placa}
+                              </td>
+                              <td className="px-3.5 py-2 text-[#1E293B]">{ocorrencia.condutor}</td>
+                              <td className="px-3.5 py-2 text-[#475569]">
+                                {ocorrencia.responsabilidade}
+                              </td>
+                              <td className="whitespace-nowrap px-3.5 py-2 text-right font-medium tabular-nums text-[#0F172A]">
+                                {formatarMoedaInteira(ocorrencia.valorReparo)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
+              </BlocoRelatorio>
+
+              {/* ================================================= */}
+              {/* 6. INVENTÁRIO DE VEÍCULOS E CONDUTORES            */}
+              {/* ================================================= */}
+              <BlocoRelatorio
+                titulo="6. Inventário de veículos e condutores"
+                nota="Posição atual do cadastro, sem considerar veículos desmobilizados."
+                carregando={carregando}
+                vazio={relatorio.semDadosNoPeriodo}
+                erro={errosPorBloco.inventario}
+                onTentarNovamente={
+                  onTentarNovamenteBloco ? () => onTentarNovamenteBloco("inventario") : undefined
+                }
+                skeletonQtdCards={5}
+                skeletonComGrafico
+              >
+                <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 lg:grid-cols-5 print:grid-cols-5 print:gap-1.5">
+                  <CardIndicadorRelatorio
+                    rotulo="Veículos na frota"
+                    valor={formatarInteiro(inventario.veiculosNaFrota)}
+                    apoio={`${inventario.emOperacao} em operação e ${inventario.emOficina} em oficina`}
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Cobertura de telemetria"
+                    valor={`${formatarDecimal1(inventario.coberturaTelemetriaPercentual)}%`}
+                    apoio={`${inventario.veiculosComTelemetria} de ${inventario.veiculosNaFrota} veículos`}
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Idade média da frota"
+                    valor={`${formatarDecimal1(inventario.idadeMediaAnos)} anos`}
+                    apoio={`KM médio: ${formatarInteiro(inventario.kmMedio)}`}
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Condutores ativos"
+                    valor={formatarInteiro(inventario.condutoresAtivos)}
+                    apoio={
+                      inventario.veiculosSemCondutor === 1
+                        ? "1 veículo sem condutor vinculado"
+                        : `${inventario.veiculosSemCondutor} veículos sem condutor vinculado`
+                    }
+                    destaque
+                  />
+                  <CardIndicadorRelatorio
+                    rotulo="Situação da CNH"
+                    valor={formatarInteiro(inventario.cnhValidas)}
+                    apoio={`válidas · ${inventario.cnhVencendo60Dias} vencem em até 60 dias · ${inventario.cnhVencidas} vencida · ${inventario.cnhComImpedimento} com impedimento`}
+                    className="min-[380px]:last:col-span-2 lg:last:col-span-1 print:last:col-span-1"
+                  />
+                </div>
+
+                <BarrasHorizontaisRelatorio
+                  titulo="Veículos da frota por categoria"
+                  itens={inventario.porCategoria}
+                />
+              </BlocoRelatorio>
+
+              {/* ================================================= */}
+              {/* RODAPÉ — DEFINIÇÕES DOS INDICADORES               */}
+              {/* ================================================= */}
+              <footer className="relatorio-evitar-quebra border-t border-[#DCE3EE] pt-4">
+                <button
+                  type="button"
+                  onClick={() => setDefinicoesAbertas((atual) => !atual)}
+                  aria-expanded={definicoesAbertas}
+                  aria-controls="relatorio-definicoes-conteudo"
+                  className="inline-flex cursor-pointer items-center gap-1 text-[12px] font-semibold text-[#1D4ED8] transition-colors hover:text-[#13346E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#13346E]/30"
+                >
+                  {definicoesAbertas ? (
+                    <ChevronDown className="no-print h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronRight className="no-print h-3.5 w-3.5" />
+                  )}
+                  <span>Definições dos indicadores</span>
+                </button>
+
+                <dl
+                  id="relatorio-definicoes-conteudo"
+                  className={cn(
+                    "mt-3 flex flex-col gap-2.5 text-[11px] leading-relaxed",
+                    !definicoesAbertas && "hidden print:flex"
+                  )}
+                >
+                  {relatorio.definicoes.map((definicao) => (
+                    <div key={definicao.termo} className="relatorio-evitar-quebra">
+                      <dt className="font-semibold text-[#0F172A]">{definicao.termo}</dt>
+                      <dd className="text-[#475569]">{definicao.descricao}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </footer>
+            </article>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

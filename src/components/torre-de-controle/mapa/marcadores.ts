@@ -8,7 +8,12 @@
  */
 
 import L from "leaflet";
-import type { EstadoBrasil, ItemCluster, VeiculoFrota } from "@/types/frota-mapa";
+import type {
+  EstadoBrasil,
+  ItemCluster,
+  ItemMacroEstado,
+  VeiculoFrota,
+} from "@/types/frota-mapa";
 import { LISTA_STATUS, STATUS_CONFIG, ZOOM_SEM_CLUSTER } from "./config";
 
 /* ---------- Helpers de DOM seguro ---------- */
@@ -30,15 +35,25 @@ function formatarContagem(total: number): string {
 
 /* ---------- Estado (modo Macro) ---------- */
 
-export function criarIconeEstado(estado: EstadoBrasil, total: number): L.DivIcon {
-  const raiz = criarElemento("div", "fm-estado");
+export function criarIconeEstado(
+  estado: EstadoBrasil,
+  total: number,
+  compacto = false
+): L.DivIcon {
+  const tamanho = compacto ? 44 : 54;
+  const raiz = criarElemento("div", compacto ? "fm-estado fm-estado-compacto" : "fm-estado");
   raiz.appendChild(criarElemento("span", "fm-estado-pulso"));
   const bolha = criarElemento("div", "fm-estado-bolha");
   bolha.appendChild(criarElemento("strong", "fm-estado-uf", estado.uf));
   bolha.appendChild(criarElemento("span", "fm-estado-total", formatarContagem(total)));
   raiz.appendChild(bolha);
 
-  return L.divIcon({ html: raiz, className: "fm-icone", iconSize: [54, 54], iconAnchor: [27, 27] });
+  return L.divIcon({
+    html: raiz,
+    className: "fm-icone",
+    iconSize: [tamanho, tamanho],
+    iconAnchor: [tamanho / 2, tamanho / 2],
+  });
 }
 
 export function criarTooltipEstado(estado: EstadoBrasil, total: number): HTMLElement {
@@ -48,6 +63,43 @@ export function criarTooltipEstado(estado: EstadoBrasil, total: number): HTMLEle
     criarElemento("div", "fm-tooltip-linha", `${total} ${total === 1 ? "veículo" : "veículos"} · ${estado.regiao}`)
   );
   raiz.appendChild(criarElemento("div", "fm-tooltip-dica", "Clique para aproximar"));
+  return raiz;
+}
+
+type GrupoEstadosMacro = Extract<ItemMacroEstado, { isGroup: true }>;
+
+/** Bolha agrupada de múltiplas UFs próximas em viewports estreitos (modo Macro) */
+export function criarIconeGrupoEstados(grupo: GrupoEstadosMacro): L.DivIcon {
+  const tamanho = 46;
+  const principal = grupo.estados[0];
+  const extras = grupo.estados.length - 1;
+  const rotulo = `${principal.estado.uf}+${extras}`;
+
+  const raiz = criarElemento("div", "fm-estado fm-estado-compacto fm-estado-grupo");
+  raiz.appendChild(criarElemento("span", "fm-estado-pulso"));
+  const bolha = criarElemento("div", "fm-estado-bolha fm-estado-bolha-grupo");
+  bolha.appendChild(criarElemento("strong", "fm-estado-uf fm-estado-uf-grupo", rotulo));
+  bolha.appendChild(
+    criarElemento("span", "fm-estado-total fm-estado-total-grupo", formatarContagem(grupo.total))
+  );
+  raiz.appendChild(bolha);
+
+  return L.divIcon({
+    html: raiz,
+    className: "fm-icone",
+    iconSize: [tamanho, tamanho],
+    iconAnchor: [tamanho / 2, tamanho / 2],
+  });
+}
+
+export function criarTooltipGrupoEstados(grupo: GrupoEstadosMacro): HTMLElement {
+  const raiz = criarElemento("div");
+  const ufs = grupo.estados.map((item) => item.estado.uf).join(" · ");
+  const detalhe = grupo.estados.map((item) => `${item.estado.uf}: ${item.total}`).join(" · ");
+
+  raiz.appendChild(criarElemento("div", "fm-tooltip-titulo", `${ufs} (${grupo.total})`));
+  raiz.appendChild(criarElemento("div", "fm-tooltip-linha", detalhe));
+  raiz.appendChild(criarElemento("div", "fm-tooltip-dica", "Toque para aproximar"));
   return raiz;
 }
 

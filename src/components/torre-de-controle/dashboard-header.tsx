@@ -73,8 +73,8 @@ export function DashboardHeader({
   }
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 xl:flex-nowrap">
-      <div className="flex min-w-0 items-center gap-2">
+    <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2 xl:flex-nowrap">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:justify-start">
         <div className="min-w-0 shrink-0">
           <h1 className="m-0 whitespace-nowrap text-[18.5px] font-semibold leading-tight tracking-[-0.01em] text-[#1E1B4B]">
             Torre de Controle
@@ -96,7 +96,7 @@ export function DashboardHeader({
          */}
         <label
           title={configPerfil.descricaoEscopo}
-          className="relative inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-dashed border-[#C7D2FE] bg-[#EEF2FF]/75 pl-2 pr-5.5 text-[10px] text-[#4F46E5] transition-colors hover:border-[#818CF8]"
+          className="relative inline-flex h-7 max-w-full shrink-0 items-center gap-1 rounded-full border border-dashed border-[#C7D2FE] bg-[#EEF2FF]/75 pl-2 pr-5.5 text-[10px] text-[#4F46E5] transition-colors hover:border-[#818CF8]"
         >
           <Shield className="h-3 w-3 shrink-0 text-[#4F46E5]" />
           <span className="pointer-events-none select-none font-medium text-[#6366F1]">
@@ -107,7 +107,7 @@ export function DashboardHeader({
             value={filtros.perfilDemo}
             onChange={(e) => alterarPerfilDemo(e.target.value)}
             aria-label="Simular nível de permissão do usuário"
-            className="max-w-[142px] cursor-pointer appearance-none truncate bg-transparent font-semibold text-[#1E1B4B] focus:outline-none"
+            className="min-w-0 max-w-[142px] cursor-pointer appearance-none truncate bg-transparent font-semibold text-[#1E1B4B] focus:outline-none"
           >
             {PERFIS_AGRUPAMENTO_DEMO.map((p) => (
               <option key={p.valor} value={p.valor}>
@@ -119,10 +119,12 @@ export function DashboardHeader({
         </label>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap">
+      <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-1.5 xl:flex-nowrap">
         <FiltroSelect
           id="filtro-ano"
           rotulo="Ano de referência"
+          className="w-full min-w-0 sm:w-auto"
+          selectClassName="w-full sm:w-auto"
           opcoes={OPCOES_ANO}
           valor={filtros.ano}
           onChange={alterarAno}
@@ -130,7 +132,8 @@ export function DashboardHeader({
         <FiltroSelect
           id="filtro-mes"
           rotulo="Mês fechado"
-          selectClassName="max-w-[106px]"
+          className="w-full min-w-0 sm:w-auto"
+          selectClassName="w-full sm:w-auto sm:max-w-[106px]"
           opcoes={opcoesMes}
           valor={filtros.mes}
           onChange={(v) => onFiltrosChange({ ...filtros, mes: v })}
@@ -138,7 +141,8 @@ export function DashboardHeader({
         <FiltroSelect
           id="filtro-agrupamento"
           rotulo={`Agrupamento por ${configPerfil.rotuloFiltro} (escopo do perfil)`}
-          selectClassName="max-w-[164px]"
+          className="w-full min-w-0 sm:w-auto"
+          selectClassName="w-full sm:w-auto sm:max-w-[164px]"
           opcoes={opcoesAgrupamento}
           valor={filtros.agrupamento}
           onChange={(v) => onFiltrosChange({ ...filtros, agrupamento: v })}
@@ -146,7 +150,8 @@ export function DashboardHeader({
         <FiltroSelect
           id="filtro-locadora"
           rotulo="Locadora"
-          selectClassName="max-w-[146px]"
+          className="w-full min-w-0 sm:w-auto"
+          selectClassName="w-full sm:w-auto sm:max-w-[146px]"
           opcoes={OPCOES_LOCADORA}
           valor={filtros.locadora}
           onChange={(v) => onFiltrosChange({ ...filtros, locadora: v })}
@@ -156,7 +161,7 @@ export function DashboardHeader({
           id="btn-relatorio-gerencial"
           type="button"
           onClick={onAbrirRelatorio}
-          className="h-8.5 shrink-0 gap-1.5 whitespace-nowrap rounded-[10px] border border-[#4F46E5] bg-[#4F46E5] px-3 text-[12px] font-semibold text-white shadow-[0_8px_20px_-10px_rgba(79,70,229,0.9)] hover:bg-[#4338CA]"
+          className="col-span-2 h-8.5 w-full shrink-0 justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#4F46E5] bg-[#4F46E5] px-3 text-[12px] font-semibold text-white shadow-[0_8px_20px_-10px_rgba(79,70,229,0.9)] hover:bg-[#4338CA] sm:col-span-1 sm:w-auto"
         >
           <FileText className="h-3.5 w-3.5" />
           Relatório Gerencial

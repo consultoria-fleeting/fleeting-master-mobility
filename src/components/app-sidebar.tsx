@@ -400,17 +400,22 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* ==================== CONTEÚDO PRINCIPAL ==================== */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Barra compacta só no mobile: sem ela não haveria como abrir o menu */}
-        <div className="lg:hidden h-12 flex items-center gap-3 px-4 bg-card border-b border-border shrink-0">
+      <div className="min-w-0 flex-1 flex flex-col overflow-hidden">
+        {/* Barra compacta só no mobile: mesma cor da sidebar + ícone branco + logo redimensionada */}
+        <div className="lg:hidden flex h-13 shrink-0 items-center gap-3 border-b border-[hsl(var(--sidebar-divider))] bg-[hsl(var(--sidebar-background))] px-3.5 text-white">
           <button
+            type="button"
             onClick={() => setMobileAberto(true)}
-            className="p-1"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white transition-colors hover:bg-[hsl(var(--sidebar-accent)/0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
             aria-label="Abrir menu"
           >
-            <Menu className="w-5 h-5" />
+            <Menu className="h-5 w-5" />
           </button>
-          <span className="text-sm font-semibold">Master Mobility</span>
+          <LogoMenu
+            colapsado={false}
+            ehRankingCondutores={ehRankingCondutores}
+            className="h-7 w-auto max-w-[164px] object-contain"
+          />
         </div>
 
         {/* Conteúdo da página */}

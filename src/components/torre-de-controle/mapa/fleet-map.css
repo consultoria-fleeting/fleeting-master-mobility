@@ -107,6 +107,44 @@
   margin-top: 1px;
 }
 
+/* Variante compacta e agrupada para viewports estreitos (mobile) */
+.fm-estado-compacto {
+  width: 44px;
+  height: 44px;
+}
+
+.fm-estado-grupo {
+  width: 46px;
+  height: 46px;
+}
+
+.fm-estado-compacto .fm-estado-bolha {
+  inset: 5px;
+}
+
+.fm-estado-compacto .fm-estado-uf {
+  font-size: 8px;
+}
+
+.fm-estado-compacto .fm-estado-total {
+  font-size: 11.5px;
+}
+
+.fm-estado-bolha-grupo {
+  background: #4f46e5;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px #4f46e5, 0 6px 16px -6px rgba(30, 27, 75, 0.6);
+}
+
+.fm-estado-uf-grupo {
+  color: #e0e7ff;
+  letter-spacing: 0.03em;
+}
+
+.fm-estado-total-grupo {
+  color: #ffffff;
+}
+
 @keyframes fm-pulso {
   0% {
     transform: scale(0.7);

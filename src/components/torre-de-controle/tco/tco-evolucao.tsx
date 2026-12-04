@@ -69,7 +69,7 @@ export function TcoEvolucao({ historico, categorias, chaveSelecionada, onSelecio
   }
 
   return (
-    <section className="rounded-2xl border border-[#E7E7F0] bg-white p-5">
+    <section className="rounded-2xl border border-[#E7E7F0] bg-white p-3.5 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-[15px] font-semibold text-[#1E1B4B]">Evolução do TCO</h3>
@@ -130,7 +130,7 @@ export function TcoEvolucao({ historico, categorias, chaveSelecionada, onSelecio
       </div>
 
       {/* Resumo do período */}
-      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         <ResumoItem rotulo="Média mensal" valor={formatarMoedaCompacta(media)} />
         <ResumoItem rotulo="Maior custo" valor={formatarMoedaCompacta(maior.total)} detalhe={maior.mes.mesCompleto} tom="perigo" />
         <ResumoItem rotulo="Menor custo" valor={formatarMoedaCompacta(menor.total)} detalhe={menor.mes.mesCompleto} tom="sucesso" />
@@ -155,15 +155,15 @@ interface ResumoItemProps {
 
 function ResumoItem({ rotulo, valor, detalhe, tom }: ResumoItemProps) {
   return (
-    <div className="rounded-xl border border-[#EEF0F6] bg-[#F8F8FC] px-3.5 py-3">
-      <dt className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[#64748B]">
+    <div className="rounded-xl border border-[#EEF0F6] bg-[#F8F8FC] px-2.5 py-2.5 sm:px-3.5 sm:py-3">
+      <dt className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.07em] text-[#64748B] sm:text-[10.5px]">
         {tom && (
           <span className={cn("h-2 w-2 shrink-0 rounded-full", tom === "perigo" ? "bg-[#E11D48]" : "bg-[#059669]")} />
         )}
         {rotulo}
       </dt>
-      <dd className="mt-1 whitespace-nowrap text-[16px] font-bold leading-tight tabular-nums text-[#1E1B4B]">{valor}</dd>
-      {detalhe && <dd className="mt-0.5 text-[11px] text-[#64748B]">{detalhe}</dd>}
+      <dd className="mt-1 whitespace-nowrap text-[14.5px] font-bold leading-tight tabular-nums text-[#1E1B4B] sm:text-[16px]">{valor}</dd>
+      {detalhe && <dd className="mt-0.5 text-[10.5px] text-[#64748B] sm:text-[11px]">{detalhe}</dd>}
     </div>
   );
 }

@@ -20,6 +20,8 @@ interface FiltroSelectProps {
   rotulo: string;
   /** Rótulo curto opcional exibido dentro da pílula */
   prefixoVisivel?: string;
+  /** Classes adicionais para o container (`<label>`) */
+  className?: string;
   /** Classes adicionais para limitar largura/truncamento do `<select>` */
   selectClassName?: string;
   opcoes: OpcaoFiltro[];
@@ -31,6 +33,7 @@ export function FiltroSelect({
   id,
   rotulo,
   prefixoVisivel,
+  className,
   selectClassName,
   opcoes,
   valor,
@@ -46,7 +49,10 @@ export function FiltroSelect({
   return (
     <label
       title={rotulo}
-      className="relative inline-flex h-8.5 shrink-0 items-center rounded-[10px] border border-[#E7E7F0] bg-white transition-colors hover:border-[#C7D2FE] focus-within:border-[#C7D2FE] focus-within:ring-2 focus-within:ring-[#4F46E5]/20"
+      className={cn(
+        "relative inline-flex h-8.5 shrink-0 items-center rounded-[10px] border border-[#E7E7F0] bg-white transition-colors hover:border-[#C7D2FE] focus-within:border-[#C7D2FE] focus-within:ring-2 focus-within:ring-[#4F46E5]/20",
+        className
+      )}
     >
       {prefixoVisivel && (
         <span className="pointer-events-none select-none whitespace-nowrap pl-2.5 text-[11px] font-semibold text-[#64748B]">
@@ -59,7 +65,7 @@ export function FiltroSelect({
         onChange={(e) => aoAlterar(e.target.value)}
         aria-label={rotulo}
         className={cn(
-          "h-full cursor-pointer appearance-none truncate bg-transparent pr-6.5 text-[11.5px] font-semibold text-[#1E1B4B] focus:outline-none",
+          "h-full min-w-0 cursor-pointer appearance-none truncate bg-transparent pr-6.5 text-[11.5px] font-semibold text-[#1E1B4B] focus:outline-none",
           prefixoVisivel ? "pl-1.5" : "pl-2.5",
           selectClassName
         )}

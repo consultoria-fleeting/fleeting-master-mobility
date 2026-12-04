@@ -210,32 +210,87 @@
   }
 }
 
-/* Impressão / Exportação em PDF do modal "Relatório Gerencial" */
+/* Impressão / Exportação em PDF A4 retrato do "Relatório Gerencial da Frota" (FLEET-2358) */
+@page {
+  size: A4 portrait;
+  margin: 10mm 8mm;
+}
+
 @media print {
-  body:has(#relatorio-gerencial-print) * {
-    visibility: hidden;
+  html:has(#relatorio-gerencial-print),
+  body:has(#relatorio-gerencial-print) {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Oculta a aplicação principal ao fundo para evitar páginas em branco ou corte de fluxo */
+  body:has(#relatorio-gerencial-print) > :not(:has(#relatorio-gerencial-print)) {
+    display: none !important;
+  }
+
+  body:has(#relatorio-gerencial-print) [data-slot="dialog-overlay"] {
+    display: none !important;
+  }
+
+  /* Remove position: fixed, translate (-50% do modal), bordas e travas de viewport para múltiplas páginas A4 */
+  body:has(#relatorio-gerencial-print) [data-slot="dialog-content"] {
+    position: static !important;
+    inset: auto !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    translate: none !important;
+    transform: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
   }
 
   body:has(#relatorio-gerencial-print) #relatorio-gerencial-print,
-  body:has(#relatorio-gerencial-print) #relatorio-gerencial-print * {
-    visibility: visible;
-  }
-
-  body:has(#relatorio-gerencial-print) #relatorio-gerencial-print {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    max-height: none !important;
-    overflow: visible !important;
-    background: #ffffff;
-  }
-
   body:has(#relatorio-gerencial-print) #relatorio-gerencial-print .rolagem-suave {
-    overflow: visible !important;
+    height: auto !important;
     max-height: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
   }
 
   body:has(#relatorio-gerencial-print) .no-print {
     display: none !important;
+  }
+
+  /* Evita cortar cards, gráficos, linhas de tabela e cabeçalhos entre páginas */
+  body:has(#relatorio-gerencial-print) .relatorio-evitar-quebra {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  body:has(#relatorio-gerencial-print) .relatorio-evitar-quebra-apos {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  body:has(#relatorio-gerencial-print) thead {
+    display: table-header-group;
+  }
+
+  body:has(#relatorio-gerencial-print) tfoot {
+    display: table-row-group;
+  }
+
+  /* Garante a seção "Definições dos indicadores" sempre aberta no PDF */
+  body:has(#relatorio-gerencial-print) #relatorio-definicoes-conteudo {
+    display: flex !important;
   }
 }

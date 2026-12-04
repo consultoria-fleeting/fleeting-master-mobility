@@ -125,12 +125,12 @@ export function VehicleDrawer({ veiculo, onFechar, onCentralizar }: VehicleDrawe
       <SheetContent
         side="right"
         showCloseButton={false}
-        className="font-poppins rolagem-suave w-full gap-0 overflow-y-auto border-[#E7E7F0] bg-white p-0 data-[side=right]:sm:max-w-[460px]"
+        className="font-poppins rolagem-suave gap-0 overflow-y-auto border-[#E7E7F0] bg-white p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[460px]"
       >
         {veiculo && (
           <>
             {/* Cabeçalho */}
-            <SheetHeader className="relative gap-3 border-b border-[#E7E7F0] bg-gradient-to-br from-[#EEF2FF] to-white p-6 pr-16">
+            <SheetHeader className="relative gap-3 border-b border-[#E7E7F0] bg-gradient-to-br from-[#EEF2FF] to-white p-4 pr-14 sm:p-6 sm:pr-16">
               <SheetClose
                 aria-label="Fechar detalhes do veículo"
                 title="Fechar (Esc)"
@@ -162,7 +162,7 @@ export function VehicleDrawer({ veiculo, onFechar, onCentralizar }: VehicleDrawe
               </div>
             </SheetHeader>
 
-            <div className="flex flex-col gap-5 p-5">
+            <div className="flex flex-col gap-5 p-4 sm:p-5">
               {/* Alerta operacional ativo */}
               {veiculo.alerta && (
                 <div
@@ -236,30 +236,30 @@ export function VehicleDrawer({ veiculo, onFechar, onCentralizar }: VehicleDrawe
                     {veiculo.lat.toFixed(5)}, {veiculo.lng.toFixed(5)}
                   </p>
 
-                  <div className="mt-3 grid grid-cols-3 gap-2">
+                  <div className="mt-3 grid grid-cols-3 gap-1.5 sm:gap-2">
                     <button
                       type="button"
                       onClick={() => copiarCoordenadas(veiculo)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E7E7F0] px-2 py-1.5 text-[11px] font-medium text-[#334155] transition-colors hover:border-[#C7D2FE] hover:text-[#4F46E5]"
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#E7E7F0] px-1.5 py-1.5 text-[11px] font-medium text-[#334155] transition-colors hover:border-[#C7D2FE] hover:text-[#4F46E5] sm:gap-1.5 sm:px-2"
                     >
-                      {copiado ? <Check className="h-3.5 w-3.5 text-[#059669]" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiado ? <Check className="h-3.5 w-3.5 shrink-0 text-[#059669]" /> : <Copy className="h-3.5 w-3.5 shrink-0" />}
                       {copiado ? "Copiado" : "Copiar"}
                     </button>
                     <button
                       type="button"
                       onClick={() => onCentralizar(veiculo)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#4F46E5] px-2 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-[#4338CA]"
+                      className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#4F46E5] px-1.5 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-[#4338CA] sm:gap-1.5 sm:px-2"
                     >
-                      <Crosshair className="h-3.5 w-3.5" />
+                      <Crosshair className="h-3.5 w-3.5 shrink-0" />
                       Centralizar
                     </button>
                     <a
                       href={`https://www.openstreetmap.org/?mlat=${veiculo.lat}&mlon=${veiculo.lng}#map=17/${veiculo.lat}/${veiculo.lng}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E7E7F0] px-2 py-1.5 text-[11px] font-medium text-[#334155] transition-colors hover:border-[#C7D2FE] hover:text-[#4F46E5]"
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#E7E7F0] px-1.5 py-1.5 text-[11px] font-medium text-[#334155] transition-colors hover:border-[#C7D2FE] hover:text-[#4F46E5] sm:gap-1.5 sm:px-2"
                     >
-                      <ExternalLink className="h-3.5 w-3.5" />
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                       OSM
                     </a>
                   </div>
@@ -293,7 +293,7 @@ export function VehicleDrawer({ veiculo, onFechar, onCentralizar }: VehicleDrawe
               {/* Alocação hierárquica */}
               <section>
                 <TituloSecao>Alocação</TituloSecao>
-                <dl className="grid grid-cols-2 gap-2 text-[11.5px]">
+                <dl className="grid grid-cols-1 gap-2 text-[11.5px] min-[380px]:grid-cols-2">
                   {[
                     { label: "Filial", valor: veiculo.filial },
                     { label: "Cidade de alocação", valor: veiculo.cidadeAlocacao },

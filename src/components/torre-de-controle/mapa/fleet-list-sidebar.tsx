@@ -7,7 +7,7 @@
 
 "use client";
 
-import { TriangleAlert } from "lucide-react";
+import { TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { VeiculoFrota } from "@/types/frota-mapa";
 import { STATUS_CONFIG } from "./config";
@@ -17,6 +17,9 @@ interface FleetListSidebarProps {
   selecionadoId: string | null;
   onSelecionar: (veiculo: VeiculoFrota) => void;
   compacta?: boolean;
+  /** Permite fechar o painel inferior no mobile (`< 768px`) */
+  onFecharMobile?: () => void;
+  className?: string;
 }
 
 /** Ordena: crítico → atenção → demais, e depois por placa */
@@ -30,23 +33,39 @@ export function FleetListSidebar({
   selecionadoId,
   onSelecionar,
   compacta = false,
+  onFecharMobile,
+  className,
 }: FleetListSidebarProps) {
   const ordenados = [...veiculos].sort(ordenarPorPrioridade);
 
   return (
     <aside
+      aria-label="Lista de veículos filtrados"
       className={cn(
-        "flex shrink-0 flex-col border-l border-[#E7E7F0] bg-white",
-        compacta ? "w-60" : "w-72"
+        "flex w-full shrink-0 flex-col border-t border-[#E7E7F0] bg-white md:h-auto md:border-l md:border-t-0",
+        compacta ? "h-[270px] md:w-60" : "h-[45%] min-h-[220px] md:min-h-0 md:w-72",
+        className
       )}
     >
-      <div className="flex items-center justify-between border-b border-[#E7E7F0] px-3 py-2.5">
+      <div className="flex items-center justify-between gap-2 border-b border-[#E7E7F0] px-3 py-2.5">
         <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
           Veículos filtrados
         </span>
-        <span className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[10.5px] font-semibold tabular-nums text-[#4F46E5]">
-          {ordenados.length}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[10.5px] font-semibold tabular-nums text-[#4F46E5]">
+            {ordenados.length}
+          </span>
+          {onFecharMobile && (
+            <button
+              type="button"
+              onClick={onFecharMobile}
+              aria-label="Recolher lista de veículos"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[#64748B] transition-colors hover:bg-[#EEF2FF] hover:text-[#4F46E5] md:hidden"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
       <ul className="rolagem-suave flex-1 overflow-y-auto">
