@@ -148,7 +148,7 @@ export const regrasCalculo: RegraCalculo[] = [
   {
     numero: 3,
     descricao:
-      "Um fator de multiplicação é aplicado com base na quilometragem percorrida no mês (apenas para itens de Telemetria).",
+      "Um fator de multiplicação é aplicado com base na quilometragem percorrida no mês.",
   },
   {
     numero: 4,
